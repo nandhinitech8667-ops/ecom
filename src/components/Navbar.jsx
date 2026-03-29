@@ -1,30 +1,62 @@
 import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import { FiSearch, FiUser, FiShoppingBag } from "react-icons/fi";
 import "./Navbar.css";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const user = JSON.parse(localStorage.getItem("user"));
+
+  // ✅ Handle user click
+  const handleUserClick = () => {
+    if (user) {
+      alert(`Logged in as ${user.phone}`);
+    } else {
+      navigate("/login");
+    }
+  };
 
   return (
     <header className="navbar">
       <div className="nav-container">
 
         {/* LOGO */}
-        <div className="logo">InnerHub</div>
+        <div className="logo" onClick={() => navigate("/")}>
+          InnerHub
+        </div>
 
         {/* DESKTOP MENU */}
         <nav className="nav-links">
-          <a href="#home">Home</a>
-          <a href="#about">About</a>
-          <a href="#products">Shop</a>
-          <a href="#contact">Contact</a>
+          <Link to="/">Home</Link>
+          <Link to="/about">About</Link>
+          <Link to="/products">Shop</Link>
+          <Link to="/contact">Contact</Link>
         </nav>
 
         {/* RIGHT SIDE ICONS */}
         <div className="nav-icons">
+
           <FiSearch />
-          <FiUser />
-          <FiShoppingBag />
+
+          {/* 👤 USER */}
+          <FiUser onClick={handleUserClick} style={{ cursor: "pointer" }} />
+
+          {/* 🛒 CART */}
+          <FiShoppingBag
+            onClick={() => navigate("/cart")}
+            style={{ cursor: "pointer" }}
+          />
+
+          {/* 🧑‍💼 ADMIN */}
+          <button
+            onClick={() => navigate("/admin/orders")}
+            style={{ marginLeft: "10px" }}
+          >
+            Admin
+          </button>
+
         </div>
 
         {/* HAMBURGER */}
@@ -40,10 +72,18 @@ export default function Navbar() {
 
       {/* MOBILE MENU */}
       <div className={`mobile-menu ${open ? "show" : ""}`}>
-        <a href="#home" onClick={() => setOpen(false)}>Home</a>
-        <a href="#about" onClick={() => setOpen(false)}>About</a>
-        <a href="#products" onClick={() => setOpen(false)}>Shop</a>
-        <a href="#contact" onClick={() => setOpen(false)}>Contact</a>
+
+        <Link to="/" onClick={() => setOpen(false)}>Home</Link>
+        <Link to="/about" onClick={() => setOpen(false)}>About</Link>
+        <Link to="/products" onClick={() => setOpen(false)}>Shop</Link>
+        <Link to="/contact" onClick={() => setOpen(false)}>Contact</Link>
+
+        {/* Mobile Cart */}
+        <Link to="/cart" onClick={() => setOpen(false)}>Cart</Link>
+
+        {/* Mobile Admin */}
+        <Link to="/admin/orders" onClick={() => setOpen(false)}>Admin</Link>
+
       </div>
     </header>
   );

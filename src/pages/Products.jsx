@@ -1,4 +1,6 @@
 import "./Products.css";
+import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 
 import trunkBlack from "../assets/products/trunk-black.jpg";
 import briefGrey from "../assets/products/brief-grey.jpg";
@@ -53,7 +55,57 @@ const products = [
     rating: 4.7,
   },
 ];
+
 export default function Products() {
+  const navigate = useNavigate();
+
+  const [addedId, setAddedId] = useState(null);
+  const [wishlist, setWishlist] = useState([]);
+
+  // 🔥 load wishlist
+  useEffect(() => {
+    const data = JSON.parse(localStorage.getItem("wishlist")) || [];
+    setWishlist(data);
+  }, []);
+
+  // 🛒 ADD TO CART
+  const addToCart = (product) => {
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    const existing = cart.find(p => p.id === product.id);
+
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      cart.push({ ...product, quantity: 1 });
+    }
+
+    localStorage.setItem("cart", JSON.stringify(cart));
+
+    // 🔥 animation trigger
+    setAddedId(product.id);
+    setTimeout(() => setAddedId(null), 500);
+  };
+
+  // ❤️ TOGGLE WISHLIST
+  const toggleWishlist = (product) => {
+    let updated;
+
+    if (wishlist.some(p => p.id === product.id)) {
+      updated = wishlist.filter(p => p.id !== product.id);
+    } else {
+      updated = [...wishlist, product];
+    }
+
+    setWishlist(updated);
+    localStorage.setItem("wishlist", JSON.stringify(updated));
+  };
+
+  // ❤️ check
+  const isWishlisted = (id) => {
+    return wishlist.some(p => p.id === id);
+  };
+
   return (
     <section id="products" className="products-section">
       <h2 className="products-title">Men's Innerwear Collection</h2>
@@ -62,7 +114,12 @@ export default function Products() {
         {products.map((item) => (
           <div className="product-card" key={item.id}>
 
-            <div className="product-image">
+            {/* IMAGE */}
+            <div
+              className="product-image"
+              onClick={() => navigate(`/product/${item.id}`)}
+              style={{ cursor: "pointer" }}
+            >
               <img src={item.img} alt={item.name} />
 
               <div className="discount-badge">
@@ -73,12 +130,19 @@ export default function Products() {
               </div>
 
               <div className="image-overlay">
-                <a href="/checkout" className="quick-buy">
+                <button
+                  className="quick-buy"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate("/checkout");
+                  }}
+                >
                   Buy Now
-                </a>
+                </button>
               </div>
             </div>
 
+            {/* INFO */}
             <div className="product-info">
               <p className="brand">{item.brand}</p>
               <h3>{item.name}</h3>
@@ -88,8 +152,24 @@ export default function Products() {
                 <span className="old-price">₹{item.oldPrice}</span>
               </div>
 
-              <div className="rating">
-                ⭐ {item.rating}
+              <div className="rating">⭐ {item.rating}</div>
+
+              {/* 🔥 ACTION BUTTONS */}
+              <div style={{ marginTop: "10px", display: "flex", gap: "10px" }}>
+
+                {/* 🛒 CART */}
+                <button
+                  className={addedId === item.id ? "added" : ""}
+                  onClick={() => addToCart(item)}
+                >
+                  {addedId === item.id ? "✔ Added" : "🛒 Add"}
+                </button>
+
+                {/* ❤️ WISHLIST */}
+                <button onClick={() => toggleWishlist(item)}>
+                  {isWishlisted(item.id) ? "💔 Remove" : "❤️ Wishlist"}
+                </button>
+
               </div>
             </div>
 

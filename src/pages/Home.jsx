@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom"; // ✅ ADD THIS
 import "./Home.css";
-import heroImage from "../assets/images/hero.jpg"; // Add your image here
+import heroImage from "../assets/images/hero.jpg";
 
 export default function Home() {
   return (
@@ -26,27 +27,31 @@ export default function Home() {
             for everyday comfort and elevated modern living.
           </p>
 
-         <div className="hero-actions">
+          <div className="hero-actions">
 
-  <motion.a
-    href="#products"
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.96 }}
-    className="primary-btn"
-  >
-    Shop Now
-  </motion.a>
+            {/* ✅ Shop Now */}
+            <Link to="/products">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.96 }}
+                className="primary-btn"
+              >
+                Shop Now
+              </motion.button>
+            </Link>
 
-  <motion.a
-    href="#about"
-    whileHover={{ scale: 1.05 }}
-    whileTap={{ scale: 0.96 }}
-    className="secondary-btn"
-  >
-    Explore
-  </motion.a>
+            {/* ✅ Explore */}
+            <Link to="/about">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.96 }}
+                className="secondary-btn"
+              >
+                Explore
+              </motion.button>
+            </Link>
 
-</div>
+          </div>
         </motion.div>
 
         {/* RIGHT IMAGE */}

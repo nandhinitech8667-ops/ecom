@@ -1,21 +1,116 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import API from "../services/Api";
 import "./Checkout.css";
 
 export default function Checkout() {
   const [payment, setPayment] = useState("upi");
+  const [cart, setCart] = useState([]);
+  const [loading, setLoading] = useState(false);
 
-  const subtotal = 2998;
-  const discount = 500;
-  const delivery = 0;
+  const [address, setAddress] = useState({
+    name: "",
+    phone: "",
+    address: ""
+  });
+
+  const navigate = useNavigate();
+
+  // ✅ Check login + load cart
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user"));
+
+    if (!user) {
+      localStorage.setItem("redirectAfterLogin", "/checkout");
+      navigate("/login");
+      return;
+    }
+
+    const storedCart = JSON.parse(localStorage.getItem("cart")) || [];
+    setCart(storedCart);
+
+  }, [navigate]);
+
+  // ✅ totals
+  const subtotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+
   const codFee = payment === "cod" ? 60 : 0;
+  const total = subtotal + codFee;
 
-  const total = subtotal - discount + delivery + codFee;
+  // ✅ handle input
+  const handleChange = (e) => {
+    setAddress({
+      ...address,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  // ✅ PLACE ORDER
+  const handlePlaceOrder = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
+
+      if (!user) {
+        navigate("/login");
+        return;
+      }
+
+      if (!address.name || !address.phone || !address.address) {
+        alert("Please fill address details");
+        return;
+      }
+
+      if (cart.length === 0) {
+        alert("Cart is empty");
+        return;
+      }
+
+      setLoading(true);
+
+      // 🔥 format items properly
+      const formattedItems = cart.map(item => ({
+        productId: item.id || item.productId,
+        color: item.color || "Default",
+        size: item.size || "M",
+        quantity: item.quantity || 1,
+        price: item.price
+      }));
+
+      const totalAmount = formattedItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+
+      await API.post("/order/place", {
+        phone: user.phone,
+        total: totalAmount,
+        items: formattedItems
+      });
+
+      alert("Order placed successfully ✅");
+
+      // 🔥 clear cart after order
+      localStorage.removeItem("cart");
+      setCart([]);
+
+      navigate("/");
+
+    } catch (error) {
+      console.error("ORDER ERROR:", error);
+      alert("Order failed ❌");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <section className="checkout">
       <div className="checkout-container">
 
-        {/* LEFT SIDE */}
+        {/* LEFT */}
         <div className="checkout-left">
 
           {/* ADDRESS */}
@@ -23,75 +118,56 @@ export default function Checkout() {
             <h3>Delivery Address</h3>
 
             <div className="form-grid">
-              <input placeholder="Full Name" />
-              <input placeholder="Mobile Number" />
+              <input
+                name="name"
+                placeholder="Full Name"
+                value={address.name}
+                onChange={handleChange}
+              />
+              <input
+                name="phone"
+                placeholder="Mobile Number"
+                value={address.phone}
+                onChange={handleChange}
+              />
             </div>
 
-            <textarea placeholder="Complete Delivery Address"></textarea>
+            <textarea
+              name="address"
+              placeholder="Complete Delivery Address"
+              value={address.address}
+              onChange={handleChange}
+            />
           </div>
 
           {/* PAYMENT */}
           <div className="checkout-card">
             <h3>Payment Method</h3>
 
-            {/* UPI SECTION */}
             <div
               className={`payment-group ${payment === "upi" ? "active" : ""}`}
               onClick={() => setPayment("upi")}
             >
-              <div className="group-header">
-                <span>UPI Apps</span>
-                <input type="radio" checked={payment === "upi"} readOnly />
-              </div>
-
-              <div className="group-icons">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Google_Pay_Logo.svg" alt="GPay" />
-                <img src="https://upload.wikimedia.org/wikipedia/commons/7/71/PhonePe_Logo.svg" alt="PhonePe" />
-                <img src="https://upload.wikimedia.org/wikipedia/commons/3/30/CRED-LOGO2.png" alt="CRED" />
-              </div>
+              <span>UPI</span>
             </div>
 
-            {/* CARD SECTION */}
             <div
               className={`payment-group ${payment === "card" ? "active" : ""}`}
               onClick={() => setPayment("card")}
             >
-              <div className="group-header">
-                <span>Debit / Credit Cards</span>
-                <input type="radio" checked={payment === "card"} readOnly />
-              </div>
-
-              <div className="group-icons">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/0/04/Visa.svg" alt="Visa" />
-                <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" alt="Mastercard" />
-                <img src="https://upload.wikimedia.org/wikipedia/commons/d/d1/RuPay.svg" alt="RuPay" />
-              </div>
+              <span>Card</span>
             </div>
 
-            {/* COD SECTION */}
             <div
               className={`payment-group ${payment === "cod" ? "active" : ""}`}
               onClick={() => setPayment("cod")}
             >
-              <div className="group-header">
-                <span>Cash on Delivery</span>
-                <input type="radio" checked={payment === "cod"} readOnly />
-              </div>
+              <span>Cash on Delivery</span>
             </div>
-
-            {payment === "cod" && (
-              <div className="cod-warning">
-                ⚠ To confirm Cash on Delivery, pay ₹60 confirmation fee online.
-              </div>
-            )}
-
-            <p className="gst-note">
-              ✔ All prices are inclusive of GST
-            </p>
           </div>
         </div>
 
-        {/* RIGHT SIDE */}
+        {/* RIGHT */}
         <div className="checkout-right">
           <div className="summary-card">
             <h3>Order Summary</h3>
@@ -101,19 +177,9 @@ export default function Checkout() {
               <span>₹{subtotal}</span>
             </div>
 
-            <div className="summary-row">
-              <span>Discount</span>
-              <span className="discount">-₹{discount}</span>
-            </div>
-
-            <div className="summary-row">
-              <span>Delivery</span>
-              <span>{delivery === 0 ? "Free" : `₹${delivery}`}</span>
-            </div>
-
             {payment === "cod" && (
               <div className="summary-row">
-                <span>COD Confirmation Fee</span>
+                <span>COD Fee</span>
                 <span>₹60</span>
               </div>
             )}
@@ -123,13 +189,14 @@ export default function Checkout() {
               <span>₹{total}</span>
             </div>
 
-            <button className="place-order">
-              Place Order
+            <button
+              className="place-order"
+              onClick={handlePlaceOrder}
+              disabled={loading}
+            >
+              {loading ? "Placing..." : "Place Order"}
             </button>
 
-            <p className="secure-text">
-              🔒 100% Secure Payments
-            </p>
           </div>
         </div>
 
